@@ -1,0 +1,43 @@
+# Secrets and local configuration
+.env
+.env.*
+*.env
+/etc/default/
+secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+id_*
+*_ed25519*
+*_rsa*
+*.kdbx
+credentials*.json
+token*
+
+# Runtime state and logs
+*.log
+state.json
+*.jsonl
+*.sqlite3
+*.db
+
+# Backups and archives
+*.bak
+*.tar
+*.tar.gz
+*.tgz
+*.zst
+*.zip
+vzdump-*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

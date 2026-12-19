@@ -1,0 +1,9 @@
+[Unit]
+Description=Download container (qBittorrent/Gluetun) security monitor: firewall drops, upload/lockdown drift, VPN health
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/ct197-netmon
+ExecStart=/usr/bin/python3 /usr/local/lib/ct197-netmon/monitor.py
+Nice=10

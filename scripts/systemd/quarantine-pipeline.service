@@ -1,0 +1,8 @@
+[Unit]
+Description=Isolated Quarantine Media Scanner and One-Way Puller
+After=network-online.target clamav-daemon.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/quarantine-pipeline
+ExecStart=/usr/bin/python3 /usr/local/lib/quarantine-pipeline/pull.py

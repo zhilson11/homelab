@@ -1,0 +1,9 @@
+[Unit]
+Description=IoT VLAN lateral-probe monitor
+After=network-online.target
+
+[Service]
+Type=oneshot
+StateDirectory=iot-netmon
+EnvironmentFile=-/etc/default/iot-netmon
+ExecStart=/usr/local/lib/iot-netmon/monitor.py

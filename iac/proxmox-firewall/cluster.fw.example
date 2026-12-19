@@ -1,0 +1,91 @@
+# /etc/pve/firewall/cluster.fw  (SANITIZED EXAMPLE - do not apply verbatim)
+#
+# Datacenter-level Proxmox firewall for a zero-trust, default-deny guest model.
+# Every guest attaches the shared groups below; per-guest files then allow only
+# the specific flows that guest needs (see guest-app.fw.example).
+#
+# Placeholders:
+#   10.x.<VLAN>.0/24  internal subnet keyed by VLAN ID (VLAN 20 = 10.x.20.0/24)
+#   10.x.<VLAN>.<H>   a host inside that subnet
+#   192.0.2.0/24      RFC 5737 documentation range, used for public mirror IPs
+# Replace every placeholder with your real values before use.
+
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: ACCEPT
+
+[ALIASES]
+# Hypervisor and admin sources
+pvx 10.x.10.11
+admin_pc 10.x.30.110
+# Front door, identity and PKI (Servers VLAN 20)
+npm 10.x.20.201
+dns_vip 10.x.20.202
+dns_a 10.x.20.20
+dns_b 10.x.20.21
+dns_pi 10.x.20.23
+authentik 10.x.20.31
+vault 10.x.20.32
+pam 10.x.20.33
+stepca 10.x.20.34
+kuma 10.x.20.37
+librenms 10.x.20.107
+loki 10.x.20.171
+# Infrastructure (VLAN 10)
+truenas 10.x.10.50
+unifi 10.x.10.161
+# Applications (Apps VLAN 90)
+telemetry 10.x.90.20
+ntfy 10.x.90.27
+blackbox 10.x.90.33
+prom 10.x.90.35
+grafana 10.x.90.36
+prowlarr 10.x.90.37
+flaresolverr 10.x.90.38
+sonarr 10.x.90.39
+radarr 10.x.90.40
+bazarr 10.x.90.41
+qbit 10.x.90.42
+unpackerr 10.x.90.43
+jellyfin 10.x.90.44
+jellyseerr 10.x.90.45
+jellystat 10.x.90.46
+homepage 10.x.90.50
+recyclarr 10.x.90.51
+batcharr 10.x.90.55
+
+[IPSET mgmt] # admin sources allowed to SSH / reach the Proxmox UI
+10.x.30.110
+10.x.10.11
+
+[IPSET lan] # all internal VLANs summarised
+10.x.0.0/20
+
+[IPSET apt_mirrors] # Debian mirror CDN addresses, refreshed by a host timer
+192.0.2.132
+192.0.2.133
+
+[GROUP zt-base] # every guest: admin SSH, monitoring in, DNS out
+IN ACCEPT -source +dc/mgmt -p tcp -dport 22 # admin SSH (hypervisor, admin PC)
+IN ACCEPT -source dc/librenms -p udp -dport 161 # LibreNMS SNMP poll
+IN ACCEPT -source dc/librenms -p icmp # LibreNMS ping
+IN ACCEPT -source dc/prom -p icmp # Prometheus ping
+IN ACCEPT -source dc/blackbox -p icmp # blackbox ping
+IN ACCEPT -source dc/pvx -p icmp # hypervisor health checks
+IN ACCEPT -source dc/kuma -p icmp # off-host uptime watchdog ping
+IN ACCEPT -source dc/dns_pi -p icmp # backup DNS Pi pings every guest
+OUT ACCEPT -dest dc/dns_vip -p udp -dport 53 # AdGuard VIP
+OUT ACCEPT -dest dc/dns_vip -p tcp -dport 53
+
+[GROUP zt-apt] # defined update path: Debian mirrors only
+OUT ACCEPT -dest +dc/apt_mirrors -p tcp -dport 80,443 # apt
+
+[GROUP zt-web] # apt + public web (RFC1918 / CGNAT / link-local excluded)
+OUT ACCEPT -dest +dc/apt_mirrors -p tcp -dport 80,443 # apt
+OUT DROP -dest 10.0.0.0/8
+OUT DROP -dest 172.16.0.0/12
+OUT DROP -dest 192.168.0.0/16
+OUT DROP -dest 100.64.0.0/10
+OUT DROP -dest 169.254.0.0/16
+OUT ACCEPT -p tcp -dport 80,443 # public web only (internal ranges dropped above)

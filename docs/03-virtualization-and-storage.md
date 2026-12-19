@@ -49,7 +49,7 @@ TrueNAS keeps its own ZFS snapshots of these datasets.
 flowchart LR
   G["LXC guests"] -- "02:00 vzdump (zstd, keep 2)" --> VD["tank-backup on pvx"]
   G -- "23:00 PBS nightly (snapshot mode)" --> PBS["PBS datastore (TrueNAS NFS)"]
-  G -. "nightly copies" .-> PI["dns-pi NVMe backup copy"]
+  G -. "nightly copies" .-> PI["dns-pi and incus-pi NVMe backup copies"]
   VD --> SY["Synology DS220j cold copy (scheduled power-on)"]
   PBS --> SY
   RD["Monthly restore drill -> scratch CT, boot check, destroy"] -.-> VD
@@ -61,11 +61,13 @@ flowchart LR
 | PBS nightly | Daily 23:00 | Snapshot mode to Proxmox Backup Server 4.x |
 | PBS seed | Daily 09:00 window | One-time first-full seeding, smallest guests first; retires itself |
 | `pbs-watch` | Every 15 min | Alerts on failed PBS backup/verify/prune/GC tasks; exports metrics |
-| `dns-pi` backup copies | Nightly | Second copy of guest backups off the hypervisor |
-| Incus Pi app backups | Nightly | Pulled to the Proxmox host |
+| Raspberry Pi guest-backup copies | Nightly | Off-host copies on `dns-pi` and `incus-pi`. The secondary copy's log-scan limit was raised so that copy can finish cleanly; both Pi copies now succeed |
+| Incus Pi app backups | Nightly | Pulled to the Proxmox host (separate from the guest-backup copy above) |
 | Uptime Kuma backup | Daily | Pulled into `tank/kuma-backups` |
 | Synology cold copy | Scheduled | Synology powers on, receives rsync copy, powers off |
 | Restore drill | Monthly | Restores one rotating small LXC from the newest vzdump into a scratch container with no NIC, boot-checks it, then destroys only the scratch container |
 | `/etc/pve` config backup | Scheduled | Host configuration backup |
 
 PBS datastore maintenance (garbage collection) runs daily in the early morning.
+
+Backup freshness metrics, exported for Prometheus from the textfile collector, follow the live guest inventory. Guests that have been removed no longer leave stale series behind.

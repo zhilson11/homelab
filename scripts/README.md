@@ -17,7 +17,7 @@ Sanitized copies of the lab's custom automation. They are published for referenc
 | `QBIT_CTID` | pull.py, ct197-netmon | Proxmox container ID of the download client (the lab uses 197, hence the monitor name) |
 | `RADARR_CTID`, `SONARR_CTID` | pull.py | Container IDs of the movie/TV managers, used for post-import cleanup |
 | `NTFY_URL` | all alerting scripts | Base URL of your ntfy server, e.g. `https://ntfy.example.home`. If unset, alerts are logged/printed instead of sent |
-| `NTFY_TOPIC` | all alerting scripts | ntfy topic (default `homelab-infra`) |
+| `NTFY_TOPIC` | all alerting scripts | ntfy topic. When unset, the scripts default to `homelab-infra`. In the lab, `ct197-netmon` and `iot-netmon` set this to `homelab-security`, and CrowdSec publishes there too. Quarantine and other infrastructure alerts stay on `homelab-infra` |
 | `NTFY_TOKEN` | all alerting scripts | Optional ntfy access credential, read from the environment only. Never commit it |
 | `EXPECTED_OUTBOUND_HOSTS` | ct197-netmon | Comma-separated `/32` list the VPN container is allowed to reach on the LAN: `<DNS_VIP>/32,<PROXY_IP>/32,<SONARR_IP>/32,<RADARR_IP>/32` |
 | `<GLUETUN_ENV_FILE>` | ct197-netmon | Path inside the download container to the Gluetun settings env file |
@@ -60,7 +60,7 @@ python3 monitor.py --dry-run --no-save
 ```
 
 ### `iot-netmon/monitor.py`
-Queries Loki for router firewall drops sourced from the IoT VLAN, filters routine IoT chatter, alerts on lateral probes and management-port probes, and detects port-scan / host-sweep bursts in a 5-minute window. Builds friendly host names from DHCP ACK log lines.
+Queries Loki for router firewall drops sourced from the IoT VLAN (`IOT_LATERAL` on `eth3.50`; see [docs/02-network-and-vlans.md](../docs/02-network-and-vlans.md)), filters routine IoT chatter, alerts on lateral probes and management-port probes, and detects port-scan / host-sweep bursts in a 5-minute window. Builds friendly host names from DHCP ACK log lines. Lab alerts use the `homelab-security` topic.
 
 ```bash
 python3 monitor.py --self-test

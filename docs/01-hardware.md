@@ -43,8 +43,8 @@ sda..sdd 4x 500 GB HDD -> ZFS pool "tank": mirror-0 + mirror-1 (striped mirrors)
 
 | Device | Role |
 |---|---|
-| Raspberry Pi 4 Model B, 8 GB (`dns-pi`) | Backup/secondary DNS role, second Tailscale subnet router, holds a second nightly backup copy on a 256 GB NVMe |
-| Raspberry Pi 4 Model B, 8 GB (`incus-pi`) | Incus container host (Docker inside an Incus container, Portainer agent), runs the SOD (Service On Demand) waker, and an off-host Uptime Kuma watchdog that alerts through the public ntfy.sh service if the in-house ntfy is down; 256 GB NVMe |
+| Raspberry Pi 4 Model B, 8 GB (`dns-pi`) | Backup/secondary DNS role, second Tailscale subnet router, and one of the two nightly off-host guest-backup copies on a 256 GB NVMe |
+| Raspberry Pi 4 Model B, 8 GB (`incus-pi`) | Incus container host (Docker inside an Incus container, Portainer agent), SOD (Service On Demand) waker, off-host Uptime Kuma watchdog (alerts through the public ntfy.sh service if the in-house ntfy is down), and the other nightly off-host guest-backup copy; 256 GB NVMe |
 
 Both Pis run Debian 13.
 

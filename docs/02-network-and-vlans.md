@@ -10,8 +10,8 @@ Routing and inter-VLAN policy are enforced on the EdgeRouter X. Addresses below 
 | 11 | Mgmt | `10.x.11.0/24` | Network device management |
 | 20 | Servers | `10.x.20.0/24` | Front door and identity services (NPM, Authentik, step-ca, Vaultwarden, PAM broker, Tailscale router, DNS), Paperless, LibreNMS, Loki |
 | 30 | Workstations | `10.x.30.0/24` | Trusted PCs and personal devices |
-| 40 | Kids | `10.x.40.0/24` | Children's devices, filtered DNS |
-| 50 | IoT | `10.x.50.0/24` | Smart-home devices and TVs; isolated from internal networks |
+| 40 | Kids | `10.x.40.0/24` | Children's devices, filtered DNS, internet ON/OFF from the Apps VLAN switch |
+| 50 | IoT | `10.x.50.0/24` | Smart-home devices and TVs; dedicated `IOT_LATERAL` ruleset, separate from Guest |
 | 60 | Cameras | `10.x.60.0/24` | IP cameras |
 | 70 | Guest | `10.x.70.0/24` | Guest Wi-Fi |
 | 80 | VPN | `10.x.80.0/24` | VPN clients |
@@ -105,6 +105,36 @@ OUT DROP -dest 169.254.0.0/16  -log info
 GROUP zt-web
 ```
 
+## IoT lateral isolation (`IOT_LATERAL`)
+
+VLAN 50 has its own EdgeRouter firewall ruleset, `IOT_LATERAL`, on `eth3.50`. The Guest VLAN is not attached to this ruleset.
+
+The ruleset is the IoT lateral boundary. IoT internet access is unchanged. For traffic an IoT device initiates toward an internal VLAN, only the following are allowed:
+
+| Allow | Scope |
+|---|---|
+| Established / related | Return traffic for flows the router has already accepted |
+| DNS to the AdGuard VIP | The keepalived resolver address. Forced DNS on this VLAN already sends port 53 there |
+| Smart-speaker exception | One narrow allow for the speakers. It does not open the other internal VLANs to the rest of IoT |
+
+Every other IoT-initiated packet toward an internal VLAN is **dropped and logged**. The ruleset is part of the saved router configuration, so it is still there after a reboot. Those log lines are what `iot-netmon` reads. See [05-security-and-monitoring.md](05-security-and-monitoring.md) and [09-security-log-pipeline-and-crowdsec.md](09-security-log-pipeline-and-crowdsec.md).
+
+## Kids VLAN internet switch
+
+Kids VLAN internet can be turned off and on from a phone without logging into the router. The control is a dedicated **unprivileged LXC on the Apps VLAN (90)**. Devices on the Kids VLAN cannot open that page.
+
+The container uses an SSH key that the EdgeRouter accepts only as a **forced command**. The key cannot open a shell.
+
+**OFF** runs that command in three steps, so the block is immediate and still there after a reboot:
+
+1. **Temporary kernel drop.** A kernel filter drops Kids VLAN WAN traffic at once. This rule is not the saved configuration; it covers the gap until the firewall commit finishes.
+2. **WAN conntrack flush.** Active WAN connection-tracking entries for the Kids VLAN are removed. A new drop alone would leave sessions that are already established until they time out, so OFF would not actually stop traffic that is already flowing.
+3. **Persist the firewall rule.** The EdgeRouter firewall rule is written and saved. After a reboot, this saved rule is what keeps the VLAN off the internet.
+
+**ON** withdraws the block: the saved firewall rule, and the temporary kernel drop if it is still installed. **Refresh** re-reads the live router state so the page matches what is applied. An optional schedule on the container can call the same forced command at set times.
+
+`kids-desktop` (CT174) is a separate service-on-demand desktop and is not this switch. Service details: [07-services-catalog.md](07-services-catalog.md).
+
 ## Edge syslog pipeline
 
 ```mermaid
@@ -115,4 +145,4 @@ flowchart LR
   LK --> IOT["iot-netmon"]
 ```
 
-The EdgeRouter ships syslog to the Proxmox host, where Grafana Alloy forwards it to Loki under `job="edgerouter/syslog"`. AdGuard query logs are collected as well, which allows domain-level visibility (top domains, blocked lookups, Kids VLAN breakout) without intercepting HTTPS.
+The EdgeRouter ships syslog to the Proxmox host, where Grafana Alloy forwards it to Loki under `job="edgerouter/syslog"`. Logged drops from `IOT_LATERAL` are part of that stream (see [09-security-log-pipeline-and-crowdsec.md](09-security-log-pipeline-and-crowdsec.md)). AdGuard query logs are collected as well, which allows domain-level visibility (top domains, blocked lookups, Kids VLAN breakout) without intercepting HTTPS.

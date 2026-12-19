@@ -59,7 +59,7 @@ The lab previously ran applications on a k3s cluster. It has been migrated to **
 | 211 | pam-broker | running | 20 | PAM broker |
 | 212 | step-ca | running | 20 | step-ca internal PKI |
 | 213 | npm | running | 20 | Nginx Proxy Manager |
-| 214 | freepbx | running | 90 | FreePBX phone system |
+| 214 | freepbx | stopped | 90 | FreePBX phone system (**sunset / decommissioned**, autostart off; retained on disk, not deleted) |
 | 215 | portainer | running | 20 | Portainer |
 | 216 | unifi | running | Infra | UniFi Network Application |
 | 217 | syncthing | running | 90 | Syncthing file sync (replaced Nextcloud) |
@@ -67,6 +67,23 @@ The lab previously ran applications on a k3s cluster. It has been migrated to **
 | 229 | dns-ha | running | 20 | AdGuard Home backup |
 | 230 | pbs | running | 90 | Proxmox Backup Server |
 | 231 | kokoro-tts | running | 90 | Kokoro text-to-speech |
+| 232 | crowdsec | running | 90 | CrowdSec defensive IDS, watch-and-alert only (see [09-security-log-pipeline-and-crowdsec.md](09-security-log-pipeline-and-crowdsec.md)) |
+
+## Sunset services
+
+- **FreePBX (CT214)** has been **sunset**. The container is stopped, autostart is disabled, and the disk is retained. It is no longer part of the active stack and has been removed from the public status page. Its security log shipper and CrowdSec `asterisk` collection are no longer active.
+
+## Kids VLAN internet switch
+
+A dedicated unprivileged LXC on the Apps VLAN (90) is the phone UI for Kids VLAN internet. It is separate from `kids-desktop` (CT174).
+
+| Control | Behavior |
+|---|---|
+| ON / OFF | Immediate. OFF runs the EdgeRouter forced command: temporary kernel drop, flush of active Kids VLAN WAN conntrack, then the saved firewall rule. ON withdraws the saved rule and any temporary kernel drop still installed |
+| Refresh | Reloads the live router state into the page |
+| Schedule | Optional. A cron schedule on this container calls the same forced command |
+
+The SSH key installed on the EdgeRouter is restricted to that forced command. Devices on the Kids VLAN (40) cannot reach the UI. The router sequence is in [02-network-and-vlans.md](02-network-and-vlans.md).
 
 ## Media stack
 

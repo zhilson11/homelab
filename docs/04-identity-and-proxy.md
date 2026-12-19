@@ -27,4 +27,4 @@ All of these run as unprivileged LXCs on the Servers VLAN (20), the documented e
 
 - There is no owned public domain. The few services intentionally reachable from the internet are published through **Tailscale Funnel**, with sign-ups disabled.
 - Private services such as Paperless-ngx are internal only and not exposed through Tailscale.
-- A public, static, sanitized **status page** is hosted on GitHub Pages. It is updated by an hourly one-way push and has no connection back into the home network. Services appear under generic names.
+- A public, static, sanitized **status page** is hosted on GitHub Pages. It is updated by an hourly one-way push and has no connection back into the home network. Services appear under generic names. The sunset FreePBX phone system is no longer listed.

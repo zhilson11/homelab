@@ -1,0 +1,49 @@
+# /etc/pve/firewall/<CTID>.fw  (SANITIZED EXAMPLE for an Apps VLAN 90 guest)
+#
+# Example: a media-manager style app container (e.g. Sonarr-like service on
+# TCP 8989) on the Apps VLAN. Inbound and outbound are both default DROP, so
+# only the flows listed here are possible. Outbound attempts toward internal
+# ranges are logged so a lateral-movement monitor can alert on them.
+#
+# Placeholders: 10.x.<VLAN>.<HOST>; replace with real aliases/addresses.
+
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: DROP
+log_level_in: info
+log_level_out: info
+macfilter: 1
+ndp: 1
+
+[RULES]
+# Shared baseline: admin SSH, monitoring probes, DNS to the AdGuard VIP
+GROUP zt-base
+
+# --- Inbound: only named peers may reach this app's port ---
+IN ACCEPT -source dc/npm -p tcp -dport 8989 # reverse proxy backend
+IN ACCEPT -source dc/prowlarr -p tcp -dport 8989 # indexer manager sync
+IN ACCEPT -source dc/bazarr -p tcp -dport 8989 # subtitle manager
+IN ACCEPT -source dc/unpackerr -p tcp -dport 8989 # post-processing
+IN ACCEPT -source dc/recyclarr -p tcp -dport 8989 # profile sync
+IN ACCEPT -source dc/jellyseerr -p tcp -dport 8989 # request manager
+IN ACCEPT -source dc/qbit -p tcp -dport 8989 # download client callbacks
+IN ACCEPT -source dc/batcharr -p tcp -dport 8989 # batch helper
+IN ACCEPT -source dc/homepage -p tcp -dport 8989 # dashboard site monitor
+
+# --- Outbound: only the dependencies this app actually uses ---
+OUT ACCEPT -dest dc/prowlarr -p tcp -dport 9696 # indexers
+OUT ACCEPT -dest dc/qbit -p tcp -dport 8080 # download client API
+OUT ACCEPT -dest dc/jellyfin -p tcp -dport 8096 # library refresh notify
+OUT ACCEPT -dest dc/npm -p tcp -dport 443 # reverse proxy / SSO hairpin
+OUT ACCEPT -dest dc/npm -p tcp -dport 80
+
+# --- Logged drops toward internal ranges (feeds lateral-probe monitoring) ---
+OUT DROP -dest 10.0.0.0/8 -log info # internal probe -> log
+OUT DROP -dest 172.16.0.0/12 -log info
+OUT DROP -dest 192.168.0.0/16 -log info
+OUT DROP -dest 100.64.0.0/10 -log info # CGNAT / tailnet range
+OUT DROP -dest 169.254.0.0/16 -log info
+
+# --- Egress tier: apt mirrors + public web only ---
+GROUP zt-web
